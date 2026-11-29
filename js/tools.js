@@ -84,6 +84,7 @@ const Convert = (() => {
 
   function render() {
     const list = $('cvList');
+    $('cvBar').hidden = !items.length;
     if (!items.length) { list.innerHTML = ''; $('cvTotals').textContent = ''; $('cvZip').hidden = true; return; }
     let before = 0, after = 0, done = 0;
     list.innerHTML = items.map((it, i) => {
@@ -97,6 +98,7 @@ const Convert = (() => {
     }).join('');
     $('cvTotals').textContent = done ? `${done} converted: ${formatBytes(before)} → ${formatBytes(after)} (${Math.round((1 - after / before) * 100)}% smaller)` : `${items.length} image${items.length > 1 ? 's' : ''} ready`;
     $('cvZip').hidden = !done;
+    $('cvRun').classList.toggle('btn-outline', done > 0);           // once converted, the ZIP is the main action
   }
 
   async function zip() {
@@ -160,7 +162,7 @@ const Crop = (() => {
   async function load(list) {
     const f = onlyPictures(list)[0]; if (!f) return;
     try { bmp = await decodeImage(f); } catch (e) { toast(e.message); return; }
-    name = f.name; ox = oy = 0; $('crZoom').value = 100; $('crZoomVal').textContent = '100%'; $('crSave').disabled = false; draw();
+    name = f.name; ox = oy = 0; $('crZoom').value = 100; $('crZoomVal').textContent = '100%'; $('crSave').disabled = false; $('crBar').hidden = false; draw();
   }
   async function save() {
     const w = Math.max(64, parseInt($('crWidth').value) || 1080), h = Math.max(1, Math.round(w / aspect()));
@@ -238,6 +240,7 @@ const Collage = (() => {
   }
   function draw() {
     const W = Math.max(600, parseInt($('coWidth').value) || 2400);
+    $('coBar').hidden = !items.length;
     if (!items.length) { canvas.width = 800; canvas.height = 300; const c = canvas.getContext('2d'); c.fillStyle = '#181819'; c.fillRect(0, 0, 800, 300); $('coPng').disabled = $('coPdf').disabled = true; return; }
     render(canvas, Math.min(W, 1100));
     $('coInfo').textContent = `${items.length} photo${items.length > 1 ? 's' : ''} · export size ${W} × ${layout(W).H} px`;

@@ -216,7 +216,7 @@ table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8p
 .empty-state { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--ink-3); } .empty-state .empty-icon { font-size: 40px; margin-bottom: 8px; opacity: .6; }
 .live-wrap { padding: 16px 20px; border-bottom: 1px solid var(--line); } .live-wrap .toolbar { margin-bottom: 6px; } .live-wrap .check { margin: 0; }
 .live-wrap canvas { display: block; margin: 10px auto; max-width: 100%; max-height: 62vh; width: auto; border-radius: 4px; background: repeating-conic-gradient(#e8e0cf 0 25%, #f6f1e5 0 50%) 0 0 / 16px 16px; box-shadow: 0 1px 2px rgba(60,40,10,.25), 0 14px 30px -16px rgba(60,40,10,.5); touch-action: none; }
-.wm-actions { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--line); flex-wrap: wrap; } .wm-status-text { flex: 1; font-size: 14px; color: var(--ink-2); } .wm-status-text.done { color: var(--good); font-weight: 600; } .wm-status-text.processing { color: var(--teal); }
+.wm-status-text { flex: 1; font-size: 14px; color: var(--ink-2); } .wm-status-text.done { color: var(--good); font-weight: 600; } .wm-status-text.processing { color: var(--teal); }
 .progress-bar { height: 6px; background: var(--paper-2); border-radius: 3px; overflow: hidden; } .progress-fill { height: 100%; background: var(--accent); transition: width .2s; }
 
 /* ───────── convert, crop, collage ───────── */
@@ -311,3 +311,14 @@ fieldset { border: 0; min-width: 0; } fieldset:disabled { opacity: .5; }
 
 /* One plain sentence under each page title */
 .page-sub { max-width: 64ch; margin: -8px 0 22px; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
+
+/* Action bar: the main buttons of a tool, docked to the bottom of the window so they never need a scroll.
+   It sits at the end of the page, in the flow, so it never covers content. */
+.action-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; padding: 12px 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 -6px 18px -12px rgba(70,45,10,.5), 0 1px 0 rgba(255,255,255,.9) inset; }
+.action-bar[hidden] { display: none; }
+.ab-status { flex: 1 1 220px; min-width: 0; font-size: 14px; color: var(--ink-2); }
+.ab-status .hint, .ab-status .wm-status-text { margin: 0; font-size: 14px; color: var(--ink-2); }
+.ab-status .wm-status-text.done { color: var(--good); font-weight: 600; }
+.ab-status .wm-progress { padding: 0; } .ab-status .wm-progress-label { margin-top: 4px; }
+.ab-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 560px) { .action-bar { padding: 10px 12px; gap: 8px; } .ab-buttons { width: 100%; } .ab-buttons .btn { flex: 1 1 auto; } }

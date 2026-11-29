@@ -25,7 +25,7 @@ const Fixer = (() => {
         <div class="form-group"><label for="fx-straighten">Straighten <b class="val" id="fx-straighten-v"></b></label><input type="range" id="fx-straighten" data-key="straighten" min="-15" max="15" step="0.5" value="0"></div>`)}
       ${group('Save', `<div class="grid2"><div class="form-group"><label for="fxFormat">Format</label><select id="fxFormat"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div>
         <div class="form-group" id="fxQ"><label for="fxQuality">Quality <b class="val" id="fxQv">92%</b></label><input type="range" id="fxQuality" min="60" max="100" value="92"></div></div>
-        <button class="btn" id="fxSave" type="button" style="width:100%">Download</button><p class="hint" id="fxSize" style="margin-top:8px"></p>`)}
+`)}
     </fieldset>`;
     $('fxPanel').addEventListener('input', e => {
       const k = e.target.dataset && e.target.dataset.key;
@@ -42,7 +42,6 @@ const Fixer = (() => {
       if (look) applyLook(look.dataset.look);
       else if (geo) turn(geo.dataset.geo);
       else if (e.target.closest('#fxAuto')) autoFix();
-      else if (e.target.closest('#fxSave')) save();
     });
   }
   const paintValue = k => { const el = $('fx-' + k + '-v'); if (!el) return; const row = SLIDERS.flatMap(s => s[1]).find(r => r[0] === k); el.textContent = k === 'straighten' ? (params[k] > 0 ? '+' : '') + params[k].toFixed(1) + '°' : fmt(params[k], row && row[5]); };
@@ -117,7 +116,7 @@ const Fixer = (() => {
     const f = onlyPictures(list)[0]; if (!f) return;
     try { bmp = await decodeImage(f); } catch (e) { toast('This photo cannot be opened'); return; }
     name = f.name; params = F.normalize({}); committed = F.normalize({}); undo = []; redo = [];
-    $('fxDrop').hidden = true; view().hidden = false; $('fxTools').hidden = false; $('fxFields').disabled = false;
+    $('fxDrop').hidden = true; view().hidden = false; $('fxTools').hidden = false; $('fxBar').hidden = false; $('fxFields').disabled = false;
     syncPanel(); rebuildBase();
   }
   async function save() {
@@ -143,6 +142,7 @@ const Fixer = (() => {
     $('fxInput').addEventListener('change', e => { load(e.target.files); e.target.value = ''; });
     $('fxDrop').addEventListener('click', e => { e.preventDefault(); $('fxInput').click(); });
     bindDrop($('fxStage'), load);
+    $('fxSave').addEventListener('click', save);                  // the Download button lives in the action bar, outside the settings panel
     $('fxUndo').onclick = doUndo; $('fxRedo').onclick = doRedo;
     $('fxReset').onclick = () => { params = F.normalize({}); commit(); syncPanel(); rebuildBase(); };
     const cmp = $('fxCompare'), on = v => () => { comparing = v; schedule(); };

@@ -71,7 +71,7 @@ The site is plain static files with relative paths, so it works from a sub-folde
 
 ## Design rules
 
-No sticky or fixed panels (only the short "saved" toast floats), no inner scrollbars (wide tables drop columns on small screens), no intro banners. Technical words carry hover tooltips instead of helper paragraphs.
+Only one thing is docked: each tool's slim **action bar** (Process, Convert, Download, Save…) stays at the bottom of the window so the main buttons never need a scroll. Settings are never sticky and nothing has an inner scrollbar (wide tables drop columns on small screens). There are no intro banners, and technical words carry hover tooltips instead of helper paragraphs.
 
 ## Notes and limits
 

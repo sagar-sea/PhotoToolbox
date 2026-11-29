@@ -203,7 +203,9 @@ function wmRefreshStatus() {
   const allDone = n > 0 && processed.filter(Boolean).length === n;
   const [text, cls] = n === 0 ? ['No images loaded', ''] : allDone ? [`✓ ${noun} processed`, ' done'] : [`${noun} loaded — click Process`, ''];
   $('wmStatus').textContent = text; $('wmStatus').className = 'wm-status-text' + cls;
+  $('wmBar').hidden = n === 0;                                   // the action bar only appears when there is something to act on
   $('downloadBtn').hidden = $('previewBtn').hidden = !allDone;
+  $('wmProcess').classList.toggle('btn-outline', allDone);       // once processed, Download All is the main action
 }
 
 /* ─── settings ─── */

@@ -268,6 +268,8 @@ const MetaApp = (() => {
   function selectTab(name) {
     document.querySelectorAll('#metaTabs .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.mtab').forEach(el => el.classList.toggle('active', el.id === 'mt-' + name));
+    $('btnStrip').hidden = name !== 'where'; $('edSave').hidden = name !== 'edit';           // each tab's download sits in the action bar
+    $('metaBar').hidden = name !== 'where' && name !== 'edit';
     const pane = $('mt-' + name);
     if (!pane.dataset.ready && current) {
       pane.dataset.ready = '1';
@@ -361,8 +363,7 @@ const MetaApp = (() => {
 
     html += `<div class="clean-box"><div><h4>Make a clean copy</h4>
       <p class="hint">Saves a copy without the location, camera number, names or comments. Your original is not changed.</p>
-      <label class="check"><input type="checkbox" id="keepOrient" checked> Keep the photo the right way up (recommended)</label></div>
-      <div><button class="btn" id="btnStrip">⬇ Download clean copy</button></div></div>`;
+      <label class="check"><input type="checkbox" id="keepOrient" checked> Keep the photo the right way up (recommended)</label></div></div>`;
     pane.innerHTML = html;
 
     if (g) {
@@ -521,7 +522,6 @@ const MetaApp = (() => {
       <p class="hint" id="shPreview"></p>
       <label class="check"><input type="checkbox" id="edGps"> Remove the location (GPS)</label>
       <label class="check"><input type="checkbox" id="edThumb"> Remove the tiny preview picture stored inside the file (thumbnail)</label>
-      <div style="margin-top:14px"><button class="btn" id="edSave">⬇ Download edited copy</button></div>
       <p class="hint">The picture itself is not changed, so there is no loss in quality.</p>`;
     const origDate = parseExifDate(ex[piexif.ExifIFD.DateTimeOriginal] || zero[piexif.ImageIFD.DateTime]);
     const shift = () => ((+$('shDays').value || 0) * 1440 + (+$('shHours').value || 0) * 60 + (+$('shMins').value || 0)) * 60000;

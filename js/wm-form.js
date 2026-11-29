@@ -39,7 +39,6 @@
       { kind: 'rule' },
       { kind: 'select', id: 'outputFormat', label: 'Output Format', options: [['image/jpeg', 'JPEG'], ['image/png', 'PNG'], ['image/webp', 'WebP']] },
       { kind: 'range', id: 'outputQuality', label: 'JPEG Quality', min: 50, max: 100, value: 100, unit: '%', groupId: 'qualityGroup' },
-      { kind: 'action', id: 'wmProcess', text: ' ⚡ Process All Images ' },
     ],
   };
 
@@ -56,7 +55,6 @@
       const box = `<label class="checkbox-row"${c.gap ? ` style="margin-bottom:${c.gap}px;"` : ''}><input type="checkbox" id="${c.id}"${c.on ? ' checked' : ''}><span>${c.text}</span></label>`;
       return group(c.plain ? `<label>${c.label}</label>${box}` : box);
     },
-    action: c => `<button class="btn" type="button" id="${c.id}" style="width:100%;">${c.text}</button>`,
   };
   const build = c => c.row ? `<div class="grid2"${c.rowId ? ` id="${c.rowId}"` : ''}>${c.row.map(build).join('')}</div>` : BUILD[c.kind](c);
 

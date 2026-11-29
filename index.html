@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#201c17">
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="vendor/leaflet.css">
-    <link rel="stylesheet" href="css/style.css?v=10">
+    <link rel="stylesheet" href="css/style.css?v=12">
 </head>
 
 <body>
@@ -109,6 +109,13 @@
                 <div id="mt-analysis" class="mtab"></div>
                 <div id="mt-tags" class="mtab"></div>
                 <div id="mt-edit" class="mtab"></div>
+                <div class="action-bar" id="metaBar" role="region" aria-label="Actions" hidden>
+                    <div class="ab-status"><span class="hint">Saves a new file. Your original is never changed.</span></div>
+                    <div class="ab-buttons">
+                        <button class="btn" type="button" id="btnStrip" hidden>⬇ Download clean copy</button>
+                        <button class="btn" type="button" id="edSave" hidden>⬇ Download edited copy</button>
+                    </div>
+                </div>
             </section>
         </div>
     </div>
@@ -171,6 +178,10 @@
                     <input type="file" id="fxInput" accept="image/*" hidden>
                 </div>
                 <aside class="panel"><div class="panel-body" id="fxPanel"></div></aside>
+            </div>
+            <div class="action-bar" id="fxBar" role="region" aria-label="Actions" hidden>
+                <div class="ab-status"><span class="hint" id="fxSize"></span></div>
+                <div class="ab-buttons"><button class="btn" id="fxSave" type="button">↓ Download</button></div>
             </div>
         </div>
     </div>
@@ -292,17 +303,21 @@
                             <p>Add photos to get started</p>
                         </div>
                     </div>
+                </div>
+            </div>
 
-                    <div class="wm-actions">
-                        <div class="wm-status-text" id="wmStatus">No images loaded</div>
-                        <button class="btn btn-outline" type="button" id="previewBtn" hidden>👁 Preview</button>
-                        <button class="btn" type="button" id="downloadBtn" hidden>↓ Download All</button>
-                    </div>
-
+            <div class="action-bar" id="wmBar" role="region" aria-label="Actions" hidden>
+                <div class="ab-status">
+                    <div class="wm-status-text" id="wmStatus">No images loaded</div>
                     <div class="wm-progress" id="progressContainer">
                         <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
                         <p class="wm-progress-label" id="progressLabel">Processing...</p>
                     </div>
+                </div>
+                <div class="ab-buttons">
+                    <button class="btn btn-outline" type="button" id="previewBtn" hidden>👁 Preview</button>
+                    <button class="btn" type="button" id="wmProcess">⚡ Process All Images</button>
+                    <button class="btn" type="button" id="downloadBtn" hidden>↓ Download All</button>
                 </div>
             </div>
         </div>
@@ -344,7 +359,6 @@
                         <div class="form-group"><label>New file name</label>
                             <input type="text" id="cvPattern" value="{name}_{w}x{h}">
                             <small class="hint">Use {name} {w} {h} {date} {n}</small></div>
-                        <button class="btn" id="cvRun" style="width:100%;">⚡ Convert all</button>
                         <p class="hint">Converted copies drop location and camera details.</p>
                     </div>
                 </div>
@@ -352,10 +366,16 @@
                     <div class="panel-header">Results</div>
                     <div class="panel-body">
                         <div id="cvList" class="result-list"></div>
-                        <div class="toolbar"><span id="cvTotals" class="hint"></span><span class="spacer"></span>
-                            <button class="btn btn-outline btn-sm" id="cvClear">Clear</button>
-                            <button class="btn btn-sm" id="cvZip" hidden>↓ Download ZIP</button></div>
+                        <div class="toolbar"><span class="spacer"></span>
+                            <button class="btn btn-outline btn-sm" id="cvClear">Clear</button></div>
                     </div>
+                </div>
+            </div>
+            <div class="action-bar" id="cvBar" role="region" aria-label="Actions" hidden>
+                <div class="ab-status"><span id="cvTotals" class="hint"></span></div>
+                <div class="ab-buttons">
+                    <button class="btn" id="cvRun" type="button">⚡ Convert all</button>
+                    <button class="btn" id="cvZip" type="button" hidden>↓ Download ZIP</button>
                 </div>
             </div>
         </div>
@@ -392,12 +412,14 @@
                         <div class="form-group"><label>Saved picture width (pixels)</label><input type="number" id="crWidth" value="1080" min="64"></div>
                         <div class="form-group"><label>Format</label>
                             <select id="crFormat"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div>
-                        <button class="btn" id="crSave" style="width:100%;" disabled>↓ Save crop</button>
                     </div>
                 </div>
                 <div class="panel"><div class="panel-header">Preview (drag the photo)</div>
-                    <div class="panel-body"><canvas id="crCanvas" width="640" height="640"></canvas>
-                        <p class="hint" id="crInfo"></p></div></div>
+                    <div class="panel-body"><canvas id="crCanvas" width="640" height="640"></canvas></div></div>
+            </div>
+            <div class="action-bar" id="crBar" role="region" aria-label="Actions" hidden>
+                <div class="ab-status"><span class="hint" id="crInfo"></span></div>
+                <div class="ab-buttons"><button class="btn" id="crSave" type="button" disabled>↓ Save crop</button></div>
             </div>
         </div>
     </div>
@@ -426,12 +448,17 @@
                             <select id="coCaption"><option value="none">No text</option><option value="name">File name only</option><option value="exif">File name and camera settings</option></select></div>
                         <div class="form-group"><label>Background</label><input type="color" id="coBg" value="#111111"></div>
                         <div class="form-group"><label>Page width (pixels)</label><input type="number" id="coWidth" value="2400" min="600" step="100"></div>
-                        <button class="btn" id="coPng" style="width:100%;" disabled>↓ Download PNG</button>
-                        <button class="btn btn-outline" id="coPdf" style="width:100%;margin-top:8px;" disabled>↓ Download PDF</button>
                     </div>
                 </div>
                 <div class="panel"><div class="panel-header">Preview</div>
-                    <div class="panel-body"><canvas id="coCanvas" width="800" height="400"></canvas><p class="hint" id="coInfo"></p></div></div>
+                    <div class="panel-body"><canvas id="coCanvas" width="800" height="400"></canvas></div></div>
+            </div>
+            <div class="action-bar" id="coBar" role="region" aria-label="Actions" hidden>
+                <div class="ab-status"><span class="hint" id="coInfo"></span></div>
+                <div class="ab-buttons">
+                    <button class="btn btn-outline" id="coPdf" type="button" disabled>↓ Download PDF</button>
+                    <button class="btn" id="coPng" type="button" disabled>↓ Download PNG</button>
+                </div>
             </div>
         </div>
     </div>
@@ -445,21 +472,21 @@
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/piexif.js"></script>
-<script src="js/core.js?v=10"></script>
-<script src="js/exposure.js?v=10"></script>
-<script src="js/analysis.js?v=10"></script>
-<script src="js/jpeg.js?v=10"></script>
-<script src="js/lab.js?v=10"></script>
-<script src="js/fixer-core.js?v=10"></script>
-<script src="js/logo-fit.js?v=10"></script>
-<script src="js/wm-form.js?v=10"></script>
-<script src="js/exif-text.js?v=10"></script>
-<script src="js/metadata.js?v=10"></script>
-<script src="js/whatif.js?v=10"></script>
+<script src="js/core.js?v=12"></script>
+<script src="js/exposure.js?v=12"></script>
+<script src="js/analysis.js?v=12"></script>
+<script src="js/jpeg.js?v=12"></script>
+<script src="js/lab.js?v=12"></script>
+<script src="js/fixer-core.js?v=12"></script>
+<script src="js/logo-fit.js?v=12"></script>
+<script src="js/wm-form.js?v=12"></script>
+<script src="js/exif-text.js?v=12"></script>
+<script src="js/metadata.js?v=12"></script>
+<script src="js/whatif.js?v=12"></script>
 <script>WmForm.mount(document);</script>
-<script src="js/watermark.js?v=10"></script>
-<script src="js/tools.js?v=10"></script>
-<script src="js/lab-ui.js?v=10"></script>
-<script src="js/fixer.js?v=10"></script>
+<script src="js/watermark.js?v=12"></script>
+<script src="js/tools.js?v=12"></script>
+<script src="js/lab-ui.js?v=12"></script>
+<script src="js/fixer.js?v=12"></script>
 </body>
 </html>

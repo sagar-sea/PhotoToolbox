@@ -48,3 +48,20 @@ test('asset URLs carry the same version number as the offline cache, so a change
   assert.ok(stamps.length >= 10, 'expected versioned scripts and styles');
   assert.deepEqual([...new Set(stamps)], [cache], 'bump ?v= in index.html together with VERSION in sw.js');
 });
+test('every tool keeps its main buttons in a bottom action bar, so they never need a scroll', () => {
+  const html = read('index.html');
+  const bars = { wmBar: ['wmProcess', 'previewBtn', 'downloadBtn', 'wmStatus'], fxBar: ['fxSave', 'fxSize'], cvBar: ['cvRun', 'cvZip', 'cvTotals'], crBar: ['crSave', 'crInfo'], coBar: ['coPng', 'coPdf', 'coInfo'], metaBar: ['btnStrip', 'edSave'] };
+  for (const [bar, ids] of Object.entries(bars)) {
+    const start = html.indexOf(`id="${bar}"`);
+    assert.ok(start > 0, bar + ' is missing');
+    const end = html.indexOf('</div>\n            </div>', start);
+    const inside = html.slice(start, html.indexOf('<!--', start) > start && html.indexOf('<!--', start) < start + 1800 ? html.indexOf('<!--', start) : start + 1800);
+    for (const id of ids) assert.ok(inside.includes(`id="${id}"`), `${id} should be inside ${bar}`);
+    assert.match(html.slice(start - 60, start + 120), /role="region"[^>]*hidden|hidden/, bar + ' starts hidden until there is something to act on');
+  }
+  assert.match(read('css/style.css'), /\.action-bar \{[^}]*position: sticky; bottom: 0;/);
+  const fixer = read('js/fixer.js');
+  assert.doesNotMatch(fixer, /closest\('#fxSave'\)/, 'the Fixer Download button lives outside the settings panel, so it needs its own listener');
+  assert.match(fixer, /\$\('fxSave'\)\.addEventListener\('click', save\)/);
+});
+
