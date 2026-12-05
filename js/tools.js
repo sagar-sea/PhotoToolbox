@@ -193,7 +193,7 @@ const Crop = (() => {
 /* ════════════ COLLAGE / CONTACT SHEET ════════════ */
 const Collage = (() => {
   const canvas = $('coCanvas');
-  let items = [];                       // { file, bmp, caption }
+  let items = [], nextId = 1;           // { id, file, bmp, info, url }
 
   async function addFiles(list) {
     for (const f of onlyPictures(list)) {         // a copy: the input's FileList is emptied when the input is reset
@@ -201,51 +201,109 @@ const Collage = (() => {
         const bmp = await decodeImage(f);
         const t = await exifr.parse(f, ['FNumber', 'ISO', 'ExposureTime', 'FocalLength']).catch(() => null) || {};
         const parts = [t.FNumber && Exposure.formatAperture(t.FNumber), t.ExposureTime && Exposure.formatShutter(t.ExposureTime), t.ISO && 'ISO ' + t.ISO, t.FocalLength && Math.round(t.FocalLength) + 'mm'].filter(Boolean);
-        items.push({ file: f, bmp, info: parts.join('  ') });
+        items.push({ id: nextId++, file: f, bmp, info: parts.join('  '), url: URL.createObjectURL(f) });
       } catch (e) { toast(e.message); }
     }
     draw();
   }
   function luminance(hex) { const n = parseInt(hex.slice(1), 16); return 0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255); }
 
-  function layout(W) {
-    const cols = +$('coCols').value, gap = +$('coGap').value * W / 2400, aspect = +$('coShape').value, cap = $('coCaption').value;
-    const cellW = (W - gap * (cols + 1)) / cols, cellH = cellW / aspect;
-    const lines = cap === 'exif' ? 2 : cap === 'name' ? 1 : 0, capH = lines ? cellW * 0.075 * lines + cellW * 0.03 : 0;
-    const rows = Math.max(1, Math.ceil(items.length / cols));
-    return { cols, gap, cellW, cellH, capH, cap, rows, H: Math.round(gap + rows * (cellH + capH + gap)) };
+  /* What the sheet looks like, read from the controls. The sliders are in pixels of a 2400-wide sheet, so they scale with the width asked for. */
+  function look(W) {
+    const s = W / 2400, cols = +$('coCols').value;
+    return { kind: $('coLayout').value, cols, gap: +$('coGap').value * s, aspect: +$('coShape').value, fit: $('coFit').value, cap: $('coCaption').value,
+      radius: +$('coRadius').value * s, frame: +$('coFrame').value * s, frameColor: $('coFrameColor').value, shadow: $('coShadow').checked,
+      bg: $('coBg').value, title: $('coTitle').value.trim() };
+  }
+  function plan(W) {
+    const o = look(W), unit = (W - o.gap * (o.cols + 1)) / o.cols;
+    const lines = o.cap === 'exif' ? 2 : o.cap === 'name' ? 1 : 0;
+    const capH = o.kind === 'polaroid' ? 0 : (lines ? unit * 0.075 * lines + unit * 0.03 : 0);   // polaroids write inside their card
+    const titleSize = W * 0.042, top = o.title ? titleSize * 1.9 : 0;
+    const L = CollageLayout.layout(o.kind, items.map(it => ({ w: bmpW(it.bmp), h: bmpH(it.bmp) })), { width: W, gap: o.gap, cols: o.cols, aspect: o.aspect, capH, top });
+    return { o, L, unit, titleSize, top };
+  }
+  function roundPath(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  const trimText = (ctx, text, maxW) => { let s = text; while (ctx.measureText(s).width > maxW && s.length > 4) s = s.slice(0, -2); return s === text ? text : s + '…'; };
+
+  function drawCaption(ctx, it, o, x, y, w, fs, colour) {
+    if (o.cap === 'none') return;
+    ctx.fillStyle = colour; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `${fs}px 'DM Sans', sans-serif`;
+    ctx.fillText(trimText(ctx, it.file.name, w), x, y);
+    if (o.cap === 'exif' && it.info) { ctx.globalAlpha = 0.65; ctx.fillText(trimText(ctx, it.info, w), x, y + fs * 1.2); ctx.globalAlpha = 1; }
+  }
+  function drawPhoto(ctx, cell, it, o, unit, fs, fg) {
+    const { x, y, w, h } = cell, f = Math.min(o.frame, w / 2 - 1, h / 2 - 1);
+    if (o.shadow || f > 0) {
+      ctx.save();
+      if (o.shadow) { ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = unit * 0.05; ctx.shadowOffsetY = unit * 0.02; }
+      ctx.fillStyle = f > 0 ? o.frameColor : o.bg; roundPath(ctx, x, y, w, h, o.radius); ctx.fill(); ctx.restore();
+    }
+    const ix = x + f, iy = y + f, iw = w - 2 * f, ih = h - 2 * f, bw = bmpW(it.bmp), bh = bmpH(it.bmp);
+    const whole = o.fit === 'contain' && (o.kind === 'grid' || (o.kind === 'feature' && cell.i === 0));
+    const r = whole ? CollageLayout.contain(bw, bh, iw, ih) : CollageLayout.cover(bw, bh, iw, ih);
+    ctx.save(); roundPath(ctx, ix, iy, iw, ih, Math.max(0, o.radius - f)); ctx.clip();
+    ctx.drawImage(it.bmp, ix + r.x, iy + r.y, r.w, r.h); ctx.restore();
+    drawCaption(ctx, it, o, x, y + h + fs * 0.5, w, fs, fg);
+  }
+  function drawPolaroid(ctx, cell, it, o, unit, fs) {
+    ctx.save(); ctx.translate(cell.x + cell.w / 2, cell.y + cell.h / 2); ctx.rotate(cell.rot * Math.PI / 180);
+    const x = -cell.w / 2, y = -cell.h / 2, m = cell.w * 0.07, side = cell.w - 2 * m;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.38)'; ctx.shadowBlur = unit * 0.06; ctx.shadowOffsetY = unit * 0.025;
+    ctx.fillStyle = '#fdfcf8'; roundPath(ctx, x, y, cell.w, cell.h, Math.max(o.radius, unit * 0.012)); ctx.fill(); ctx.restore();
+    const r = CollageLayout.cover(bmpW(it.bmp), bmpH(it.bmp), side, side);
+    ctx.save(); ctx.beginPath(); ctx.rect(x + m, y + m, side, side); ctx.clip();
+    ctx.drawImage(it.bmp, x + m + r.x, y + m + r.y, r.w, r.h); ctx.restore();
+    drawCaption(ctx, it, o, x + m, y + m + side + fs * 0.7, side, fs, '#444');
+    ctx.restore();
   }
   function render(c, W) {
-    const L = layout(W), bg = $('coBg').value;
-    c.width = W; c.height = L.H;
+    const { o, L, unit, titleSize, top } = plan(W);
+    c.width = W; c.height = L.height;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = o.bg; ctx.fillRect(0, 0, c.width, c.height);
     ctx.imageSmoothingQuality = 'high';
-    const fg = luminance(bg) > 140 ? '#222' : '#ddd';
-    items.forEach((it, i) => {
-      const x = L.gap + (i % L.cols) * (L.cellW + L.gap), y = L.gap + Math.floor(i / L.cols) * (L.cellH + L.capH + L.gap);
-      const bw = bmpW(it.bmp), bh = bmpH(it.bmp);
-      const s = $('coFit').value === 'cover' ? Math.max(L.cellW / bw, L.cellH / bh) : Math.min(L.cellW / bw, L.cellH / bh);
-      ctx.save(); ctx.beginPath(); ctx.rect(x, y, L.cellW, L.cellH); ctx.clip();
-      ctx.drawImage(it.bmp, x + (L.cellW - bw * s) / 2, y + (L.cellH - bh * s) / 2, bw * s, bh * s);
-      ctx.restore();
-      if (L.cap !== 'none') {
-        const fs = L.cellW * 0.055;
-        ctx.fillStyle = fg; ctx.textBaseline = 'top'; ctx.font = `${fs}px 'DM Sans', sans-serif`;
-        const fit = t => { let s2 = t; while (ctx.measureText(s2).width > L.cellW && s2.length > 4) s2 = s2.slice(0, -2); return s2 === t ? t : s2 + '…'; };
-        ctx.fillText(fit(it.file.name), x, y + L.cellH + fs * 0.5);
-        if (L.cap === 'exif' && it.info) { ctx.globalAlpha = 0.65; ctx.fillText(fit(it.info), x, y + L.cellH + fs * 1.7); ctx.globalAlpha = 1; }
-      }
-    });
+    const fg = luminance(o.bg) > 140 ? '#222' : '#ddd', fs = unit * 0.055;
+    if (o.title) {
+      ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `600 ${titleSize}px 'Fraunces', Georgia, serif`;
+      ctx.fillText(trimText(ctx, o.title, W - o.gap * 4), W / 2, top / 2 + o.gap * 0.5);
+    }
+    for (const cell of L.cells) (o.kind === 'polaroid' ? drawPolaroid : drawPhoto)(ctx, cell, items[cell.i], o, unit, fs, fg);
   }
+
+  /* the photo strip under the preview: drag to reorder, or use the small arrows; × removes */
+  let stripKey = '', dragId = null;
+  function renderStrip() {
+    $('coStripWrap').hidden = !items.length;
+    const key = items.map(i => i.id).join(',');
+    if (key === stripKey) return;
+    stripKey = key;
+    $('coStrip').innerHTML = items.map((it, k) => `<div class="co-thumb" draggable="true" data-id="${it.id}" title="Drag to change the order">
+      <img src="${it.url}" alt="${esc(it.file.name)}" draggable="false">
+      <button type="button" class="co-x" data-act="remove" aria-label="Remove ${esc(it.file.name)}">×</button>
+      <span class="co-mv"><button type="button" data-act="left" aria-label="Move earlier"${k === 0 ? ' disabled' : ''}>‹</button><button type="button" data-act="right" aria-label="Move later"${k === items.length - 1 ? ' disabled' : ''}>›</button></span></div>`).join('');
+  }
+  const release = it => { URL.revokeObjectURL(it.url); if (it.bmp.close) it.bmp.close(); };
+  /** Shows only the controls that mean something for the chosen layout. */
+  function syncControls() {
+    const kind = $('coLayout').value;
+    document.querySelectorAll('#page-collage [data-for]').forEach(el => { el.hidden = !el.dataset.for.split(',').includes(kind); });
+  }
+
   function draw() {
     const W = Math.max(600, parseInt($('coWidth').value) || 2400);
     $('coBar').hidden = !items.length;
-    if (!items.length) { canvas.width = 800; canvas.height = 300; const c = canvas.getContext('2d'); c.fillStyle = '#181819'; c.fillRect(0, 0, 800, 300); $('coPng').disabled = $('coPdf').disabled = true; return; }
-    render(canvas, Math.min(W, 1100));
-    $('coInfo').textContent = `${items.length} photo${items.length > 1 ? 's' : ''} · export size ${W} × ${layout(W).H} px`;
+    syncControls(); renderStrip();
+    if (!items.length) { canvas.width = 800; canvas.height = 300; const c = canvas.getContext('2d'); c.fillStyle = '#181819'; c.fillRect(0, 0, 800, 300); $('coPng').disabled = $('coPdf').disabled = true; $('coInfo').textContent = ''; return; }
+    render(canvas, Math.min(W, 1400));
+    $('coInfo').textContent = `${items.length} photo${items.length > 1 ? 's' : ''} · export size ${W} × ${plan(W).L.height} px`;
     $('coPng').disabled = $('coPdf').disabled = false;
   }
+  let frame = 0;
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); }); };   // one redraw per screen refresh while a slider moves
   async function exportSheet(type) {
     const W = Math.max(600, parseInt($('coWidth').value) || 2400), c = document.createElement('canvas');
     render(c, W);
@@ -278,9 +336,31 @@ const Collage = (() => {
 
   $('coInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
   bindDrop($('coDrop'), addFiles);
-  ['coCols', 'coGap', 'coShape', 'coFit', 'coCaption', 'coBg', 'coWidth'].forEach(id => $(id).addEventListener('input', () => {
-    $('coColsVal').textContent = $('coCols').value; $('coGapVal').textContent = $('coGap').value + 'px'; draw();
+  const CONTROLS = ['coLayout', 'coCols', 'coGap', 'coShape', 'coFit', 'coCaption', 'coBg', 'coWidth', 'coTitle', 'coRadius', 'coFrame', 'coFrameColor', 'coShadow'];
+  CONTROLS.forEach(id => $(id).addEventListener('input', () => {
+    $('coColsVal').textContent = $('coCols').value; $('coGapVal').textContent = $('coGap').value + 'px';
+    $('coRadiusVal').textContent = $('coRadius').value + 'px'; $('coFrameVal').textContent = $('coFrame').value + 'px'; schedule();
   }));
+  $('coStrip').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const k = items.findIndex(i => i.id === +b.closest('.co-thumb').dataset.id);
+    if (b.dataset.act === 'remove') { release(items[k]); items.splice(k, 1); }
+    else items = CollageLayout.move(items, k, k + (b.dataset.act === 'left' ? -1 : 1));
+    draw();
+  });
+  $('coStrip').addEventListener('dragstart', e => {
+    const th = e.target.closest('.co-thumb'); if (!th) return;
+    dragId = +th.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragId)); th.classList.add('dragging');
+  });
+  $('coStrip').addEventListener('dragover', e => { if (dragId != null) e.preventDefault(); });
+  $('coStrip').addEventListener('drop', e => {
+    const th = e.target.closest('.co-thumb'); if (dragId == null || !th) return;
+    e.preventDefault();
+    items = CollageLayout.move(items, items.findIndex(i => i.id === dragId), items.findIndex(i => i.id === +th.dataset.id));
+    dragId = null; draw();
+  });
+  $('coStrip').addEventListener('dragend', () => { dragId = null; $('coStrip').querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')); });
+  $('coClear').addEventListener('click', () => { items.forEach(release); items = []; draw(); });
   $('coPng').addEventListener('click', () => exportSheet('png'));
   $('coPdf').addEventListener('click', () => exportSheet('pdf'));
   draw();

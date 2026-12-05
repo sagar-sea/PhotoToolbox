@@ -22,7 +22,7 @@ Open `http://127.0.0.1:8777/`. Opening `index.html` directly also works, but off
 | **Photo Fixer** | Exposure, contrast, highlights, shadows, saturation, warmth, sharpen, six one-click looks, Auto-fix, turn, mirror, flip, straighten, Undo/Redo, hold-to-compare, JPEG / PNG / WebP export at full size. Works on a copy. |
 | **Convert** | JPEG / WebP / PNG, fixed quality or target file size, size presets, name patterns, ZIP. |
 | **Crop** | Aspect presets (Instagram, 16:9, A4…), drag + zoom, thirds grid. |
-| **Collage** | Photos on one sheet with names and shot info, PNG or PDF. |
+| **Collage** | Photos on one sheet in five layouts (even grid or contact sheet, rows that keep each photo's shape, Pinterest-style columns, one big photo with rows, polaroid wall), an optional title, captions with names and shot info, rounded corners, frames and shadows. Drag the small photo strip to reorder, remove single photos, save as PNG or PDF. |
 | **Learning Lab** | A built-in scene (flowers, a cyclist, mountains at different distances) that reacts to aperture, shutter, ISO, zoom, focus, light and hand-held shake. Five short lessons with a live meter, and **eight challenges** with a goal checklist, bonus stars (1–3), hints and progress saved in the browser. Uses the same exposure maths as What if…. |
 
 ## Layout
@@ -39,6 +39,7 @@ js/
   fixer-core.js   Photo Fixer tone, colour, sharpen, auto-fix, geometry   (pure, tested)
   metadata.js whatif.js   metadata page and what-if lab
   lab-ui.js fixer.js      Learning Lab and Photo Fixer screens
+  collage-layout.js   where each photo goes in the five collage layouts   (pure, tested)
   logo-fit.js     measures a logo's visible part and fits it into the Logo Size square   (pure, tested)
   wm-form.js      the Watermark Studio settings form, built from one table of controls and defaults   (tested)
   watermark.js tools.js   watermark studio; convert, crop, collage

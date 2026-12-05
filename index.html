@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#201c17">
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="vendor/leaflet.css">
-    <link rel="stylesheet" href="css/style.css?v=12">
+    <link rel="stylesheet" href="css/style.css?v=14">
 </head>
 
 <body>
@@ -51,12 +51,12 @@
 
             <section class="tool-start" aria-labelledby="toolStartTitle">
                 <h2 id="toolStartTitle">Or try another tool</h2>
-                <div class="tool-grid">
+                <div class="tool-cards">
                     <button type="button" class="tool-card" data-go="watermark"><span class="n">02</span><strong>Watermark Studio</strong><span>Put your name or logo on one photo or many at once.</span></button>
                     <button type="button" class="tool-card" data-go="fixer"><span class="n">03</span><strong>Photo Fixer</strong><span>Brighten, straighten and improve a photo, then save it.</span></button>
                     <button type="button" class="tool-card" data-go="convert"><span class="n">04</span><strong>Convert</strong><span>Change the file type or make the file smaller.</span></button>
                     <button type="button" class="tool-card" data-go="crop"><span class="n">05</span><strong>Crop</strong><span>Cut a photo to an Instagram, widescreen or A4 shape.</span></button>
-                    <button type="button" class="tool-card" data-go="collage"><span class="n">06</span><strong>Collage</strong><span>Put several photos on one sheet.</span></button>
+                    <button type="button" class="tool-card" data-go="collage"><span class="n">06</span><strong>Collage</strong><span>Arrange photos as a grid, rows or polaroids on one sheet.</span></button>
                     <button type="button" class="tool-card" data-go="lab"><span class="n">07</span><strong>Learning Lab</strong><span>Change aperture, shutter and ISO and see what happens.</span></button>
                 </div>
             </section>
@@ -430,28 +430,51 @@
     <div class="tool-page">
         <div class="tool-container">
             <header class="page-head"><h1>Collage &amp; Contact Sheet</h1></header>
-            <p class="page-sub">Put several photos on one sheet, with their names and camera details, then save it as an image or PDF.</p>
+            <p class="page-sub">Arrange photos in a grid, rows, columns or polaroids, add a title, then save the sheet as an image or PDF.</p>
             <div class="tool-grid">
                 <div class="panel">
                     <div class="panel-header"><span>Settings</span></div>
                     <div class="panel-body">
                         <label class="drop" id="coDrop"><input type="file" id="coInput" accept="image/*" multiple hidden><strong>Drop images</strong> or click to browse</label>
+                        <div class="form-group"><label>Layout</label>
+                            <select id="coLayout">
+                                <option value="grid">Even grid (contact sheet)</option>
+                                <option value="rows">Rows (photos keep their shape)</option>
+                                <option value="columns">Columns (like Pinterest)</option>
+                                <option value="feature">One big photo, then rows</option>
+                                <option value="polaroid">Polaroid wall</option>
+                            </select></div>
                         <div class="form-group"><label>Photos per row</label>
                             <div class="range-row"><input type="range" id="coCols" min="1" max="8" value="3"><span id="coColsVal">3</span></div></div>
                         <div class="form-group"><label>Space between photos</label>
                             <div class="range-row"><input type="range" id="coGap" min="0" max="60" value="16"><span id="coGapVal">16px</span></div></div>
-                        <div class="form-group"><label>Shape of each box</label>
+                        <div class="form-group" data-for="grid"><label>Shape of each box</label>
                             <select id="coShape"><option value="1.5">Landscape 3:2</option><option value="1">Square</option><option value="0.8">Portrait 4:5</option><option value="1.7778">Wide 16:9</option></select></div>
-                        <div class="form-group"><label>How photos fit in the boxes</label>
+                        <div class="form-group" data-for="grid,feature"><label>How photos fit in the boxes</label>
                             <select id="coFit"><option value="cover">Fill each box (edges may be cut off)</option><option value="contain">Show the whole photo</option></select></div>
+                        <div class="form-group"><label>Title (optional)</label>
+                            <input type="text" id="coTitle" maxlength="80" placeholder="Summer trip 2026"></div>
                         <div class="form-group"><label>Text under each photo</label>
                             <select id="coCaption"><option value="none">No text</option><option value="name">File name only</option><option value="exif">File name and camera settings</option></select></div>
                         <div class="form-group"><label>Background</label><input type="color" id="coBg" value="#111111"></div>
+                        <details class="co-style">
+                            <summary>Corners, frame and shadow</summary>
+                            <div class="form-group"><label>Rounded corners</label>
+                                <div class="range-row"><input type="range" id="coRadius" min="0" max="80" value="0"><span id="coRadiusVal">0px</span></div></div>
+                            <div class="form-group" data-for="grid,rows,columns,feature"><label>Frame around each photo</label>
+                                <div class="range-row"><input type="range" id="coFrame" min="0" max="40" value="0"><span id="coFrameVal">0px</span></div>
+                                <input type="color" id="coFrameColor" value="#ffffff" title="Frame colour"></div>
+                            <label class="check"><input type="checkbox" id="coShadow"> Soft shadow under each photo</label>
+                        </details>
                         <div class="form-group"><label>Page width (pixels)</label><input type="number" id="coWidth" value="2400" min="600" step="100"></div>
                     </div>
                 </div>
                 <div class="panel"><div class="panel-header">Preview</div>
-                    <div class="panel-body"><canvas id="coCanvas" width="800" height="400"></canvas></div></div>
+                    <div class="panel-body"><canvas id="coCanvas" width="800" height="400"></canvas>
+                        <div class="co-strip-wrap" id="coStripWrap" hidden>
+                            <div class="toolbar"><strong>Your photos</strong><span class="spacer"></span><button class="chip-btn" id="coClear" type="button">Remove all</button></div>
+                            <div class="co-strip" id="coStrip"></div>
+                        </div></div></div>
             </div>
             <div class="action-bar" id="coBar" role="region" aria-label="Actions" hidden>
                 <div class="ab-status"><span class="hint" id="coInfo"></span></div>
@@ -472,21 +495,22 @@
 <script src="vendor/jszip.min.js"></script>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/piexif.js"></script>
-<script src="js/core.js?v=12"></script>
-<script src="js/exposure.js?v=12"></script>
-<script src="js/analysis.js?v=12"></script>
-<script src="js/jpeg.js?v=12"></script>
-<script src="js/lab.js?v=12"></script>
-<script src="js/fixer-core.js?v=12"></script>
-<script src="js/logo-fit.js?v=12"></script>
-<script src="js/wm-form.js?v=12"></script>
-<script src="js/exif-text.js?v=12"></script>
-<script src="js/metadata.js?v=12"></script>
-<script src="js/whatif.js?v=12"></script>
+<script src="js/core.js?v=14"></script>
+<script src="js/exposure.js?v=14"></script>
+<script src="js/analysis.js?v=14"></script>
+<script src="js/jpeg.js?v=14"></script>
+<script src="js/lab.js?v=14"></script>
+<script src="js/fixer-core.js?v=14"></script>
+<script src="js/logo-fit.js?v=14"></script>
+<script src="js/wm-form.js?v=14"></script>
+<script src="js/exif-text.js?v=14"></script>
+<script src="js/metadata.js?v=14"></script>
+<script src="js/whatif.js?v=14"></script>
 <script>WmForm.mount(document);</script>
-<script src="js/watermark.js?v=12"></script>
-<script src="js/tools.js?v=12"></script>
-<script src="js/lab-ui.js?v=12"></script>
-<script src="js/fixer.js?v=12"></script>
+<script src="js/watermark.js?v=14"></script>
+<script src="js/collage-layout.js?v=14"></script>
+<script src="js/tools.js?v=14"></script>
+<script src="js/lab-ui.js?v=14"></script>
+<script src="js/fixer.js?v=14"></script>
 </body>
 </html>
